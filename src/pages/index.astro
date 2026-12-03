@@ -1,0 +1,152 @@
+---
+import Marco from '../components/Marco.astro';
+import { CONFIG } from '../data/contenido';
+
+const lineas = [
+  'ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL',
+  'VAULT-TEC UNIFIED OPERATING SYSTEM v7.1',
+  'COPYRIGHT 2075-2077 ROBCO INDUSTRIES',
+  '-SERVER 122-',
+  '',
+  '> INICIANDO TERMINAL...',
+  '> CONECTANDO CON EL REFUGIO 122......... OK',
+  `> ESPÍRITU NAVIDEÑO: ${CONFIG.espirituInicial} %`,
+  `> PROTOCOLO DE APERTURA: ${CONFIG.horaPuerta}`,
+  '> ARCHIVOS DEL SUPERVISOR: 5 PÚBLICOS / 5 CLASIFICADOS',
+  '> ACCESO CONCEDIDO',
+];
+---
+
+<Marco titulo="Terminal">
+  <p class="kicker">Terminal del supervisor · Sesión 122</p>
+
+  <pre class="boot" id="boot">{lineas.join('\n')}</pre>
+  <p class="skip" id="skip">[ PULSA UNA TECLA PARA SALTAR ]</p>
+
+  <nav class="menu" aria-label="Menú principal">
+    <a href="/archivos" data-menu>
+      <span class="num">01</span>
+      <span>
+        <span class="label">ARCHIVOS DEL SUPERVISOR</span>
+        <span class="desc">Memorándums, informes y archivos clasificados.</span>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+
+    <a href="/marcador" data-menu>
+      <span class="num">02</span>
+      <span>
+        <span class="label">MARCADOR</span>
+        <span class="desc">
+          Espíritu Navideño: <span data-espiritu>{CONFIG.espirituInicial}</span> % · Puerta {CONFIG.horaPuerta}
+        </span>
+      </span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </nav>
+
+  <p class="small muted" style="margin-top:1.6rem">
+    ACCESO SUPERVISOR: <a href="/control">[ SYS ]</a>
+  </p>
+</Marco>
+
+<script>
+  import { leerEstado } from '../lib/estado';
+
+  const boot = document.getElementById('boot');
+  const skip = document.getElementById('skip');
+  const menu = document.querySelectorAll<HTMLAnchorElement>('[data-menu]');
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const estado = leerEstado();
+  document.querySelectorAll<HTMLElement>('[data-espiritu]').forEach((el) => {
+    el.textContent = String(estado.espiritu);
+  });
+
+  const lineas = [
+    'ROBCO INDUSTRIES (TM) TERMLINK PROTOCOL',
+    'VAULT-TEC UNIFIED OPERATING SYSTEM v7.1',
+    'COPYRIGHT 2075-2077 ROBCO INDUSTRIES',
+    '-SERVER 122-',
+    '',
+    '> INICIANDO TERMINAL...',
+    '> CONECTANDO CON EL REFUGIO 122......... OK',
+    `> ESPÍRITU NAVIDEÑO: ${estado.espiritu} %`,
+    '> PROTOCOLO DE APERTURA: 24:00',
+    '> ARCHIVOS DEL SUPERVISOR: 5 PÚBLICOS / 5 CLASIFICADOS',
+    '> ACCESO CONCEDIDO',
+  ];
+
+  let terminado = false;
+  let temporizador: number | undefined;
+
+  function ponerCursor() {
+    if (!boot) return;
+    boot.append(document.createTextNode('\n> '));
+    const cursor = document.createElement('span');
+    cursor.className = 'cursor';
+    cursor.setAttribute('aria-hidden', 'true');
+    boot.append(cursor);
+  }
+
+  function terminar() {
+    if (terminado || !boot) return;
+    terminado = true;
+    window.clearTimeout(temporizador);
+    boot.textContent = lineas.join('\n');
+    ponerCursor();
+    skip?.remove();
+  }
+
+  function escribir() {
+    if (!boot) return;
+    boot.textContent = '';
+
+    if (reducido) {
+      terminar();
+      return;
+    }
+
+    let indice = 0;
+    const paso = () => {
+      if (terminado) return;
+      if (indice >= lineas.length) {
+        ponerCursor();
+        skip?.remove();
+        return;
+      }
+      boot.textContent += lineas[indice] + '\n';
+      indice += 1;
+      temporizador = window.setTimeout(paso, lineas[indice - 1] === '' ? 80 : 110);
+    };
+
+    paso();
+  }
+
+  escribir();
+
+  window.addEventListener('keydown', (evento) => {
+    if (!terminado) {
+      terminar();
+      return;
+    }
+
+    if (evento.key === '1') window.location.href = '/archivos';
+    if (evento.key === '2') window.location.href = '/marcador';
+  });
+
+  skip?.addEventListener('click', terminar);
+
+  // Navegación con flechas dentro del menú.
+  menu.forEach((enlace, indice) => {
+    enlace.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
+      evento.preventDefault();
+      const destino =
+        evento.key === 'ArrowDown'
+          ? menu[(indice + 1) % menu.length]
+          : menu[(indice - 1 + menu.length) % menu.length];
+      destino?.focus();
+    });
+  });
+</script>

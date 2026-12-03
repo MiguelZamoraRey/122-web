@@ -1,0 +1,93 @@
+# Refugio 122 · Terminal
+
+Web estática con estética de terminal de Fallout para la partida **El último villancico**.
+Funciona sin servidor ni base de datos: todo se guarda en el navegador.
+
+## Arrancar
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Abre `http://localhost:4321`.
+
+Para probarlo en el móvil o en otro portátil de la misma red, usa la IP que
+aparece en la terminal al arrancar (`http://192.168.x.x:4321`).
+
+## Páginas
+
+| Ruta | Qué hace |
+| --- | --- |
+| `/` | Terminal de arranque y menú. |
+| `/archivos` | Archivos públicos y archivos clasificados de los cinco personajes. |
+| `/marcador` | Pantalla grande con el Espíritu Navideño y el registro de cambios. |
+| `/control` | Panel del supervisor: cambiar la puntuación, abrir archivos, ver códigos. |
+
+## Cambiar el contenido
+
+Casi todo está en **`src/data/contenido.ts`**:
+
+- `CONFIG.espirituInicial`: la puntuación con la que empieza la partida (62).
+- `CONFIG.claveSupervisor`: la clave de `/control` (por defecto `NOEL-7`).
+- `CONFIG.horaPuerta`: la hora que se muestra (24:00).
+- `PERSONAJES`: nombres, roles, códigos y secretos.
+- `ARCHIVOS_PUBLICOS`: los textos que pueden leer todos.
+
+Los códigos por defecto son:
+
+```
+122-SARAI
+122-JUAN
+122-MARIO
+122-PAULA
+122-ESTHER
+```
+
+Escribe esos códigos en las fichas impresas (o cámbialos en `contenido.ts`).
+
+## Cómo se usa en la partida
+
+1. Abre `/marcador` en el portátil conectado al proyector.
+2. Abre `/control` en otra pestaña. Entra con `NOEL-7`.
+3. Desde `/control` cambias la puntuación con los botones o con un valor exacto.
+   El marcador se actualiza solo en la otra pestaña.
+4. Cuando entregues una ficha, pulsa **Abrir** en el archivo de ese personaje
+   o deja que el jugador introduzca su código en `/archivos`.
+
+La puntuación y los archivos abiertos se guardan en `localStorage`, así que
+sobreviven a recargas. **Cada navegador tiene su propio estado**: el marcador
+del proyector es la referencia. Si quieres que varios móviles vean el mismo
+marcador en tiempo real haría falta un pequeño backend (Cloudflare KV o
+Durable Objects); esta versión está pensada para una pantalla compartida.
+
+## Publicar en Cloudflare Pages
+
+1. Sube el proyecto a GitHub.
+2. En Cloudflare Pages, crea un proyecto y conecta el repositorio.
+3. Build command: `pnpm build`
+4. Build output directory: `dist`
+5. Node version: 22 o superior.
+
+No hace falta adaptador ni configuración especial: Astro genera HTML estático.
+
+## Nota sobre los secretos
+
+Los textos de los archivos clasificados están en el JavaScript de la web. El
+código de la ficha evita que se abran por accidente, pero alguien con las
+herramientas del navegador podría leerlos. Para una partida de mesa es
+suficiente; no es un sistema de seguridad.
+
+## Estructura
+
+```
+src/
+  components/Marco.astro   → cabecera, pie y capas CRT
+  data/contenido.ts        → textos, códigos y configuración
+  lib/estado.ts            → puntuación y archivos en localStorage
+  pages/index.astro        → arranque y menú
+  pages/archivos.astro     → lector de archivos
+  pages/marcador.astro     → pantalla del marcador
+  pages/control.astro      → panel del supervisor
+  styles/terminal.css      → todo el estilo
+```

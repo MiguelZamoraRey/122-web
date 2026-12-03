@@ -1,0 +1,82 @@
+---
+import '@fontsource/share-tech-mono/400.css';
+import '@fontsource/vt323/400.css';
+import '../styles/terminal.css';
+import { CONFIG } from '../data/contenido';
+
+interface Props {
+  titulo: string;
+  seccion?: 'archivos' | 'marcador' | 'control';
+}
+
+const { titulo, seccion } = Astro.props;
+const ruta = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#020803" />
+    <meta
+      name="description"
+      content="Terminal del Refugio 122: archivos del supervisor y marcador del Espíritu Navideño."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{titulo} · {CONFIG.nombreRefugio}</title>
+  </head>
+  <body>
+    <div class="crt">
+      <div class="crt__scanlines" aria-hidden="true"></div>
+      <div class="crt__noise" aria-hidden="true"></div>
+
+      <header class="top">
+        <a class="brand" href="/">
+          <span class="brand__vault">VAULT-TEC</span>
+          <span class="brand__name">{CONFIG.nombreRefugio}</span>
+        </a>
+
+        <nav class="nav" aria-label="Secciones">
+          <a href="/archivos" aria-current={seccion === 'archivos' ? 'page' : undefined}>
+            Archivos
+          </a>
+          <a href="/marcador" aria-current={seccion === 'marcador' ? 'page' : undefined}>
+            Marcador
+          </a>
+        </nav>
+
+        <div class="top__status">
+          <span class="dot" aria-hidden="true"></span>
+          ENLACE ESTABLE
+        </div>
+      </header>
+
+      <main class="main">
+        <slot />
+      </main>
+
+      <footer class="bottom">
+        <span>ROBCO INDUSTRIES (TM) TERMLINK · 2077</span>
+        <span>
+          <a href="/control">[ SYS ]</a>
+          · PUERTA {CONFIG.horaPuerta}
+        </span>
+      </footer>
+    </div>
+
+    <script>
+      document.addEventListener('keydown', (evento) => {
+        const objetivo = evento.target as HTMLElement | null;
+        const escribiendo =
+          objetivo?.tagName === 'INPUT' ||
+          objetivo?.tagName === 'TEXTAREA' ||
+          objetivo?.isContentEditable;
+
+        if (evento.key === 'Escape' && !escribiendo && window.location.pathname !== '/') {
+          window.location.href = '/';
+        }
+      });
+    </script>
+  </body>
+</html>

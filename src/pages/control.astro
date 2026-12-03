@@ -1,0 +1,227 @@
+---
+import Marco from '../components/Marco.astro';
+import { CONFIG, PERSONAJES } from '../data/contenido';
+---
+
+<Marco titulo="Control del supervisor" seccion="control">
+  <section class="gate" data-gate>
+    <p class="kicker">Acceso restringido</p>
+    <h1>CLAVE DE SUPERVISOR</h1>
+    <p class="muted">
+      Introduce la clave para cambiar el marcador y abrir los archivos clasificados.
+    </p>
+    <form data-form-clave>
+      <input
+        id="clave"
+        name="clave"
+        type="text"
+        data-clave
+        placeholder="Clave"
+        autocomplete="off"
+        spellcheck="false"
+        aria-label="Clave de supervisor"
+      />
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+    <p class="feedback" data-feedback></p>
+  </section>
+
+  <section class="control" data-panel hidden>
+    <div class="reader__head" style="margin-bottom:1rem">
+      <span>Panel de control · Sesión 122</span>
+      <span><a href="/marcador">Abrir marcador →</a></span>
+    </div>
+
+    <div class="panel">
+      <h2>Espíritu Navideño</h2>
+      <div style="display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap">
+        <span
+          data-actual
+          style="font-family:var(--fuente-num);font-size:4.2rem;line-height:.8"
+        >{CONFIG.espirituInicial}</span>
+        <span class="muted">% · Puerta {CONFIG.horaPuerta}</span>
+      </div>
+
+      <div class="keys" style="margin-top:1rem">
+        <button class="btn" type="button" data-delta="-30">−30</button>
+        <button class="btn" type="button" data-delta="-5">−5</button>
+        <button class="btn" type="button" data-delta="-1">−1</button>
+        <button class="btn" type="button" data-delta="1">+1</button>
+        <button class="btn" type="button" data-delta="5">+5</button>
+        <button class="btn" type="button" data-delta="30">+30</button>
+      </div>
+
+      <div class="control__row">
+        <input id="nota" name="nota" type="text" data-nota placeholder="Nota (opcional)" aria-label="Nota del cambio" />
+      </div>
+
+      <div class="control__row">
+        <input id="exacto" name="exacto" type="number" data-exacto min="0" max="100" step="1" placeholder="62" aria-label="Valor exacto" />
+        <button class="btn" type="button" data-fijar>Fijar valor</button>
+      </div>
+
+      <div class="control__row">
+        <button class="btn" type="button" data-reset>Reset a {CONFIG.espirituInicial}</button>
+        <button class="btn btn--peligro" type="button" data-borrar>Borrar todo</button>
+        <button class="btn" type="button" data-salir>Salir</button>
+      </div>
+
+      <p class="aviso">
+        Los cambios se guardan en este navegador. Abre /marcador en otra pestaña para
+        verlos en directo.
+      </p>
+    </div>
+
+    <div class="panel">
+      <h2>Archivos clasificados</h2>
+      <p class="muted small">
+        Abre el archivo cuando entregues la ficha, o deja que el jugador use su código
+        en /archivos.
+      </p>
+
+      {PERSONAJES.map((personaje) => (
+        <div class="toggle-row" data-personaje={personaje.id}>
+          <div>
+            <div class="name">{personaje.nombre} · {personaje.rol}</div>
+            <div class="code">Código: {personaje.codigo}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:.8rem">
+            <span class="meta" data-estado-personaje={personaje.id}>Bloqueado</span>
+            <div class="acciones">
+              <button class="btn" type="button" data-abrir={personaje.id}>Abrir</button>
+              <button class="btn" type="button" data-bloquear={personaje.id}>Bloquear</button>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+</Marco>
+
+<script>
+  import { CONFIG } from '../data/contenido';
+  import {
+    ajustarEspiritu,
+    bloquear,
+    borrarTodo,
+    desbloquear,
+    fijarEspiritu,
+    leerEstado,
+    reiniciarPuntuacion,
+    suscribir,
+  } from '../lib/estado';
+
+  const CLAVE_SESION = 'refugio122:clave';
+
+  const gate = document.querySelector<HTMLElement>('[data-gate]');
+  const panel = document.querySelector<HTMLElement>('[data-panel]');
+  const formClave = document.querySelector<HTMLFormElement>('[data-form-clave]');
+  const inputClave = document.querySelector<HTMLInputElement>('[data-clave]');
+  const feedback = document.querySelector<HTMLElement>('[data-feedback]');
+  const actual = document.querySelector<HTMLElement>('[data-actual]');
+  const nota = document.querySelector<HTMLInputElement>('[data-nota]');
+  const exacto = document.querySelector<HTMLInputElement>('[data-exacto]');
+
+  function mostrarPanel() {
+    gate?.setAttribute('hidden', '');
+    panel?.removeAttribute('hidden');
+  }
+
+  function ocultarPanel() {
+    panel?.setAttribute('hidden', '');
+    gate?.removeAttribute('hidden');
+  }
+
+  function pintar() {
+    const estado = leerEstado();
+    if (actual) actual.textContent = String(estado.espiritu);
+
+    document.querySelectorAll<HTMLElement>('[data-estado-personaje]').forEach((el) => {
+      const id = el.dataset.estadoPersonaje;
+      if (!id) return;
+      const abierto = estado.desbloqueados.includes(id);
+      el.textContent = abierto ? 'Abierto' : 'Bloqueado';
+      el.classList.toggle('abierto', abierto);
+      el.classList.toggle('bloqueado', !abierto);
+    });
+  }
+
+  function notaActual(): string | undefined {
+    const texto = nota?.value.trim();
+    return texto ? texto : undefined;
+  }
+
+  formClave?.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const valor = inputClave?.value.trim().toUpperCase() ?? '';
+
+    if (valor === CONFIG.claveSupervisor.toUpperCase()) {
+      sessionStorage.setItem(CLAVE_SESION, CONFIG.claveSupervisor);
+      if (feedback) feedback.textContent = '';
+      mostrarPanel();
+      pintar();
+    } else {
+      if (feedback) feedback.textContent = 'CLAVE INCORRECTA.';
+      inputClave?.select();
+    }
+  });
+
+  if (sessionStorage.getItem(CLAVE_SESION) === CONFIG.claveSupervisor) {
+    mostrarPanel();
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-delta]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      const delta = Number(boton.dataset.delta);
+      if (!Number.isFinite(delta)) return;
+      ajustarEspiritu(delta, notaActual());
+      if (nota) nota.value = '';
+      pintar();
+    });
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-fijar]')?.addEventListener('click', () => {
+    const valor = Number(exacto?.value);
+    if (!Number.isFinite(valor)) return;
+    fijarEspiritu(valor, notaActual());
+    if (nota) nota.value = '';
+    pintar();
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-reset]')?.addEventListener('click', () => {
+    reiniciarPuntuacion();
+    pintar();
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-borrar]')?.addEventListener('click', () => {
+    if (!window.confirm('¿Borrar la puntuación y todos los archivos abiertos?')) return;
+    borrarTodo();
+    pintar();
+  });
+
+  document.querySelector<HTMLButtonElement>('[data-salir]')?.addEventListener('click', () => {
+    sessionStorage.removeItem(CLAVE_SESION);
+    ocultarPanel();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-abrir]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      const id = boton.dataset.abrir;
+      if (!id) return;
+      desbloquear(id);
+      pintar();
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-bloquear]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      const id = boton.dataset.bloquear;
+      if (!id) return;
+      bloquear(id);
+      pintar();
+    });
+  });
+
+  pintar();
+  suscribir(pintar);
+</script>

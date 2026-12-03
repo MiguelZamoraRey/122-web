@@ -1,0 +1,137 @@
+---
+import Marco from '../components/Marco.astro';
+import { CONFIG } from '../data/contenido';
+
+const segmentos = Array.from({ length: 8 });
+---
+
+<Marco titulo="Marcador" seccion="marcador">
+  <div class="marker">
+    <span class="marker__label">Espíritu Navideño</span>
+
+    <div class="marker__big alerta" data-big>
+      <span class="num" data-valor>{CONFIG.espirituInicial}</span><span class="pct">%</span>
+    </div>
+
+    <div class="segments" data-segmentos aria-hidden="true">
+      {segmentos.map(() => <i></i>)}
+    </div>
+
+    <div class="marker__status alerta" data-estado>Espíritu insuficiente.</div>
+
+    <div class="marker__meta">
+      <span>Puerta: {CONFIG.horaPuerta}</span>
+      <span>Actualizado: <span data-hora>--:--</span></span>
+    </div>
+
+    <section class="log" aria-label="Registro de cambios">
+      <h2>Registro de cambios</h2>
+      <ul data-registro>
+        <li><span class="hora">--:--</span><span class="delta">--</span><span>Sin cambios registrados.</span></li>
+      </ul>
+    </section>
+
+    <button class="btn" type="button" data-pantalla style="margin-top:1.6rem">
+      Pantalla completa
+    </button>
+  </div>
+</Marco>
+
+<script>
+  import { leerEstado, suscribir, type Estado } from '../lib/estado';
+
+  const valor = document.querySelector<HTMLElement>('[data-valor]');
+  const big = document.querySelector<HTMLElement>('[data-big]');
+  const estadoEl = document.querySelector<HTMLElement>('[data-estado]');
+  const segmentos = document.querySelectorAll<HTMLElement>('[data-segmentos] i');
+  const registro = document.querySelector<HTMLElement>('[data-registro]');
+  const hora = document.querySelector<HTMLElement>('[data-hora]');
+  const pantalla = document.querySelector<HTMLButtonElement>('[data-pantalla]');
+
+  function textoEstado(espiritu: number): { texto: string; clase: string } {
+    if (espiritu >= 100) {
+      return { texto: 'Protocolo completo. La puerta está lista.', clase: 'ok' };
+    }
+    if (espiritu >= 90) {
+      return { texto: 'Casi. No cantéis desafinado.', clase: 'ok' };
+    }
+    if (espiritu >= 70) {
+      return { texto: 'En progreso. Seguid así.', clase: '' };
+    }
+    return { texto: 'Espíritu insuficiente.', clase: 'alerta' };
+  }
+
+  function pintar(estado: Estado) {
+    if (valor) valor.textContent = String(estado.espiritu);
+    if (hora) {
+      hora.textContent = new Date().toLocaleTimeString('es-ES', {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    const llenos = Math.round((estado.espiritu / 100) * segmentos.length);
+    segmentos.forEach((segmento, indice) => {
+      segmento.classList.toggle('on', indice < llenos);
+    });
+
+    const info = textoEstado(estado.espiritu);
+    if (estadoEl) {
+      estadoEl.textContent = info.texto;
+      estadoEl.className = `marker__status ${info.clase}`.trim();
+    }
+    if (big) {
+      big.className = `marker__big ${estado.espiritu < 70 ? 'alerta' : ''}`.trim();
+    }
+
+    if (registro) {
+      const ultimos = [...estado.registro].reverse().slice(0, 6);
+      registro.replaceChildren();
+
+      if (ultimos.length === 0) {
+        const li = document.createElement('li');
+        const hora = document.createElement('span');
+        hora.className = 'hora';
+        hora.textContent = '--:--';
+        const delta = document.createElement('span');
+        delta.className = 'delta';
+        delta.textContent = '--';
+        const texto = document.createElement('span');
+        texto.textContent = 'Sin cambios registrados.';
+        li.append(hora, delta, texto);
+        registro.append(li);
+        return;
+      }
+
+      ultimos.forEach((cambio) => {
+        const li = document.createElement('li');
+        const signo = cambio.delta > 0 ? '+' : '';
+
+        const hora = document.createElement('span');
+        hora.className = 'hora';
+        hora.textContent = cambio.hora;
+
+        const delta = document.createElement('span');
+        delta.className = `delta ${cambio.delta >= 0 ? 'up' : 'down'}`;
+        delta.textContent = `${signo}${cambio.delta}`;
+
+        const texto = document.createElement('span');
+        texto.textContent = `${cambio.total} %${cambio.nota ? ` · ${cambio.nota}` : ''}`;
+
+        li.append(hora, delta, texto);
+        registro.append(li);
+      });
+    }
+  }
+
+  pintar(leerEstado());
+  suscribir(pintar);
+
+  pantalla?.addEventListener('click', async () => {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen?.();
+    } else {
+      await document.exitFullscreen?.();
+    }
+  });
+</script>

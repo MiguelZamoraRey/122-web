@@ -1,0 +1,215 @@
+---
+import Marco from '../components/Marco.astro';
+import { ARCHIVOS_PUBLICOS, PERSONAJES } from '../data/contenido';
+
+const primero = ARCHIVOS_PUBLICOS[0];
+---
+
+<Marco titulo="Archivos del supervisor" seccion="archivos">
+  <p class="kicker">Terminal Vault-Tec · Consulta de archivos</p>
+  <h1>ARCHIVOS DEL SUPERVISOR</h1>
+  <p class="muted" style="max-width:70ch">
+    Todo lo que los residentes saben hasta esta noche. Los archivos clasificados
+    se abren con el código que acompaña a cada ficha.
+  </p>
+  <div class="rule"></div>
+
+  <div class="archive">
+    <section class="files" aria-label="Lista de archivos">
+      <div class="files__head">Índice · {ARCHIVOS_PUBLICOS.length + PERSONAJES.length} entradas</div>
+      <div class="files__list" id="lista">
+        {ARCHIVOS_PUBLICOS.map((archivo) => (
+          <button class="file-btn" type="button" data-id={archivo.id} data-tipo="publico">
+            <span class="name">{archivo.titulo}</span>
+            <span class="meta">{archivo.etiqueta} · Público</span>
+          </button>
+        ))}
+        {PERSONAJES.map((personaje) => (
+          <button class="file-btn" type="button" data-id={personaje.id} data-tipo="personaje">
+            <span class="name">Archivo clasificado · {personaje.nombre}</span>
+            <span class="meta lock" data-estado={personaje.id}>Bloqueado</span>
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <section class="reader" id="reader" aria-live="polite">
+      <div class="reader__head">
+        <span>{primero.etiqueta}</span>
+        <span>Archivo público</span>
+      </div>
+      <h2>{primero.titulo}</h2>
+      {primero.parrafos.map((parrafo) => <p>{parrafo}</p>)}
+    </section>
+  </div>
+</Marco>
+
+<script>
+  import {
+    ARCHIVOS_PUBLICOS,
+    PERSONAJES,
+    type Archivo,
+    type Personaje,
+  } from '../data/contenido';
+  import { desbloquear, leerEstado, suscribir } from '../lib/estado';
+
+  const reader = document.getElementById('reader');
+  const botones = document.querySelectorAll<HTMLButtonElement>('.file-btn');
+  let seleccion: string | null = null;
+
+  function crear<K extends keyof HTMLElementTagNameMap>(
+    etiqueta: K,
+    clase?: string,
+    texto?: string,
+  ): HTMLElementTagNameMap[K] {
+    const nodo = document.createElement(etiqueta);
+    if (clase) nodo.className = clase;
+    if (texto !== undefined) nodo.textContent = texto;
+    return nodo;
+  }
+
+  function cabecera(etiqueta: string, estado: string) {
+    const head = crear('div', 'reader__head');
+    head.append(crear('span', undefined, etiqueta), crear('span', undefined, estado));
+    return head;
+  }
+
+  function marcarBoton(id: string) {
+    botones.forEach((boton) => {
+      boton.setAttribute('aria-current', boton.dataset.id === id ? 'true' : 'false');
+    });
+  }
+
+  function actualizarEstados() {
+    const abiertos = new Set(leerEstado().desbloqueados);
+    PERSONAJES.forEach((personaje) => {
+      const meta = document.querySelector<HTMLElement>(`[data-estado="${personaje.id}"]`);
+      if (!meta) return;
+      const abierto = abiertos.has(personaje.id);
+      meta.textContent = abierto ? 'Abierto' : 'Bloqueado';
+      meta.classList.toggle('lock', !abierto);
+    });
+  }
+
+  function renderPublico(archivo: Archivo) {
+    if (!reader) return;
+    reader.replaceChildren(
+      cabecera(archivo.etiqueta, 'Archivo público'),
+      crear('h2', undefined, archivo.titulo),
+      ...archivo.parrafos.map((parrafo) => crear('p', undefined, parrafo)),
+    );
+  }
+
+  function renderPersonaje(personaje: Personaje) {
+    if (!reader) return;
+
+    const abierto = leerEstado().desbloqueados.includes(personaje.id);
+
+    if (abierto) {
+      const secreto = crear('div');
+      secreto.append(
+        crear('span', 'stamp', 'Acceso clasificado'),
+        crear('h2', undefined, `ARCHIVO ${personaje.nombre}`),
+        crear('p', 'small muted', personaje.rol),
+        crear('p', 'ambar', 'SECRETO'),
+        crear('p', undefined, personaje.secreto),
+        crear('p', 'ambar', 'INSTRUCCIÓN DE NOEL-7'),
+        crear('p', undefined, personaje.instruccion),
+      );
+
+      reader.replaceChildren(cabecera('Archivo clasificado', 'Abierto'), secreto);
+      return;
+    }
+
+    const formulario = crear('form', 'code-form');
+    const input = crear('input');
+    input.id = 'codigo';
+    input.name = 'codigo';
+    input.type = 'text';
+    input.placeholder = 'Código de la ficha';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.setAttribute('aria-label', 'Código de la ficha');
+
+    const boton = crear('button', 'btn', 'Desbloquear');
+    boton.type = 'submit';
+
+    const feedback = crear('p', 'feedback');
+
+    formulario.append(input, boton);
+
+    formulario.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      const valor = input.value.trim().toUpperCase();
+
+      if (valor === personaje.codigo.toUpperCase()) {
+        desbloquear(personaje.id);
+        actualizarEstados();
+        renderPersonaje(personaje);
+      } else {
+        feedback.textContent = 'CÓDIGO INCORRECTO. REVISA TU FICHA.';
+        input.select();
+      }
+    });
+
+    const bloque = crear('div');
+    bloque.append(
+      crear('span', 'stamp', 'Acceso restringido'),
+      crear('h2', undefined, `ARCHIVO ${personaje.nombre}`),
+      crear('p', 'small muted', personaje.rol),
+      crear(
+        'p',
+        undefined,
+        'Este archivo contiene información privada. Introduce el código que te han dado con tu ficha para abrirlo.',
+      ),
+      formulario,
+      feedback,
+    );
+
+    reader.replaceChildren(cabecera('Archivo clasificado', 'Bloqueado'), bloque);
+    input.focus();
+  }
+
+  function seleccionar(id: string) {
+    const archivo = ARCHIVOS_PUBLICOS.find((item) => item.id === id);
+    if (archivo) {
+      seleccion = id;
+      marcarBoton(id);
+      renderPublico(archivo);
+      return;
+    }
+
+    const personaje = PERSONAJES.find((item) => item.id === id);
+    if (personaje) {
+      seleccion = id;
+      marcarBoton(id);
+      renderPersonaje(personaje);
+    }
+  }
+
+  botones.forEach((boton) => {
+    boton.addEventListener('click', () => {
+      const id = boton.dataset.id;
+      if (id) seleccionar(id);
+    });
+  });
+
+  const inicial = new URLSearchParams(window.location.search).get('file');
+  if (inicial && [...botones].some((boton) => boton.dataset.id === inicial)) {
+    seleccionar(inicial);
+  } else {
+    marcarBoton(ARCHIVOS_PUBLICOS[0].id);
+  }
+
+  actualizarEstados();
+
+  suscribir(() => {
+    actualizarEstados();
+    if (seleccion) {
+      const personaje = PERSONAJES.find((item) => item.id === seleccion);
+      if (personaje && leerEstado().desbloqueados.includes(personaje.id)) {
+        renderPersonaje(personaje);
+      }
+    }
+  });
+</script>
