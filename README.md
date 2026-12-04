@@ -75,15 +75,54 @@ del proyector es la referencia. Si quieres que varios móviles vean el mismo
 marcador en tiempo real haría falta un pequeño backend (Cloudflare KV o
 Durable Objects); esta versión está pensada para una pantalla compartida.
 
-## Publicar en Cloudflare Pages
+## Publicar en Cloudflare
 
-1. Sube el proyecto a GitHub.
-2. En Cloudflare Pages, crea un proyecto y conecta el repositorio.
-3. Build command: `pnpm build`
-4. Build output directory: `dist`
-5. Node version: 22 o superior.
+El proyecto es estático. Hay dos caminos; el primero es el que está preparado.
 
-No hace falta adaptador ni configuración especial: Astro genera HTML estático.
+### Workers con assets estáticos (recomendado)
+
+Ya existe `wrangler.jsonc` apuntando a `./dist`. En Cloudflare Workers Builds:
+
+- **Build command:** `pnpm build`
+- **Deploy command:** `pnpm run deploy`
+- **Root directory:** la raíz del repo (donde está `package.json`)
+- **Node:** 22 o superior (hay `.nvmrc`)
+
+El Worker se llamará `refugio-122` y quedará en
+`https://refugio-122.<tu-subdominio>.workers.dev`. Si quieres otro nombre,
+cámbialo en `wrangler.jsonc` antes de desplegar.
+
+Para probar el deploy en local:
+
+```bash
+pnpm build
+pnpm exec wrangler deploy --dry-run
+```
+
+Si Cloudflare te dio el error `packages field missing or empty`, era por un
+`pnpm-workspace.yaml` sin el campo `packages`. El archivo incluido ya lo tiene,
+y además aprueba los scripts de `esbuild` y `workerd`:
+
+```yaml
+packages:
+  - '.'
+
+allowBuilds:
+  esbuild: true
+  workerd: true
+```
+
+No borres ese archivo: pnpm 12 lo necesita para instalar Wrangler en el build.
+
+### Pages
+
+Si prefieres Cloudflare Pages:
+
+- **Build command:** `pnpm build`
+- **Build output directory:** `dist`
+- **Node:** 22 o superior
+
+No hace falta adaptador ni configuración especial.
 
 ## Nota sobre los secretos
 
