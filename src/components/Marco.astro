@@ -7,9 +7,10 @@ import { CONFIG } from '../data/contenido';
 interface Props {
   titulo: string;
   seccion?: 'archivos' | 'marcador' | 'control';
+  noindex?: boolean;
 }
 
-const { titulo, seccion } = Astro.props;
+const { titulo, seccion, noindex } = Astro.props;
 const ruta = Astro.url.pathname;
 ---
 
@@ -24,6 +25,7 @@ const ruta = Astro.url.pathname;
       content="Terminal del Refugio 122: archivos del supervisor y marcador del Espíritu Navideño."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {noindex && <meta name="robots" content="noindex" />}
     <title>{titulo} · {CONFIG.nombreRefugio}</title>
   </head>
   <body>

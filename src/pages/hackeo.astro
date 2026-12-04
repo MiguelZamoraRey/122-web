@@ -1,0 +1,295 @@
+---
+import Marco from '../components/Marco.astro';
+---
+
+<Marco titulo="Protocolo de anulación" noindex>
+  <p class="kicker">Módulo opcional · Solo si la mesa se atreve</p>
+  <h1>PROTOCOLO DE ANULACIÓN</h1>
+  <p class="muted" style="max-width:70ch">
+    La vía alternativa al 100 % del Espíritu. Marca la llave cuando la consigáis:
+    se abrirá una ventana de <b>60 segundos</b> para introducir el código de Paula.
+  </p>
+  <div class="rule"></div>
+
+  <div class="hack">
+    <section class="hack__timer espera" data-timer aria-live="polite">
+      <span class="hack__label">Ventana de anulación</span>
+      <div class="hack__clock">
+        <span data-segundos>60</span><span>s</span>
+      </div>
+      <div class="hack__bar" aria-hidden="true">
+        <i data-barra></i>
+      </div>
+      <p class="hack__estado" data-estado-timer>
+        En espera. Marca la llave para abrir la ventana.
+      </p>
+    </section>
+
+    <div class="hack__ok" data-ok hidden>
+      <span class="hack__ok-kicker">Sistema liberado</span>
+      <strong>PUERTA DESBLOQUEADA</strong>
+      <span class="hack__ok-sub">Podéis salir. NOEL-7 ya no puede cerrarla.</span>
+    </div>
+
+    <div class="hack__checks">
+      <label class="hack__check">
+        <input type="checkbox" id="llave" name="llave" data-llave />
+        <span>
+          <b>Llave de NOEL-7 conseguida</b>
+          <small>Al marcarla empiezan los 60 segundos.</small>
+        </span>
+      </label>
+
+      <label class="hack__check">
+        <input type="checkbox" id="tarjeta" name="tarjeta" data-tarjeta />
+        <span>
+          <b>Tarjeta de autorización conseguida</b>
+          <small>Paula la lleva encima. Sin ella, el código no sirve.</small>
+        </span>
+      </label>
+    </div>
+
+    <form class="hack__form" data-form>
+      <input
+        id="codigo"
+        name="codigo"
+        type="text"
+        data-codigo
+        placeholder="Código de hackeo"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="24"
+        aria-label="Código de hackeo"
+      />
+      <button class="btn" type="submit">Autorizar</button>
+    </form>
+
+    <p class="feedback" data-feedback></p>
+
+    <div class="hack__reset">
+      <button class="btn btn--peligro" type="button" data-reset>Reiniciar módulo</button>
+      <a class="btn" href="/control">← Volver al panel</a>
+    </div>
+  </div>
+</Marco>
+
+<script>
+  type Fase = 'espera' | 'activo' | 'exito' | 'bloqueado';
+
+  type EstadoHackeo = {
+    llave: boolean;
+    tarjeta: boolean;
+    fin: number | null;
+    fase: Fase;
+  };
+
+  const CLAVE = 'refugio122:hackeo';
+  const DURACION = 60_000;
+  const CODIGO = 'V4ULT-0511';
+
+  const timer = document.querySelector<HTMLElement>('[data-timer]');
+  const segundos = document.querySelector<HTMLElement>('[data-segundos]');
+  const barra = document.querySelector<HTMLElement>('[data-barra]');
+  const estadoTimer = document.querySelector<HTMLElement>('[data-estado-timer]');
+  const llave = document.querySelector<HTMLInputElement>('[data-llave]');
+  const tarjeta = document.querySelector<HTMLInputElement>('[data-tarjeta]');
+  const form = document.querySelector<HTMLFormElement>('[data-form]');
+  const codigo = document.querySelector<HTMLInputElement>('[data-codigo]');
+  const feedback = document.querySelector<HTMLElement>('[data-feedback]');
+  const ok = document.querySelector<HTMLElement>('[data-ok]');
+  const reset = document.querySelector<HTMLButtonElement>('[data-reset]');
+
+  let intervalo: number | undefined;
+
+  function inicial(): EstadoHackeo {
+    return { llave: false, tarjeta: false, fin: null, fase: 'espera' };
+  }
+
+  function cargar(): EstadoHackeo {
+    try {
+      const raw = localStorage.getItem(CLAVE);
+      if (!raw) return inicial();
+      const dato = JSON.parse(raw) as Partial<EstadoHackeo>;
+      const fase: Fase = ['espera', 'activo', 'exito', 'bloqueado'].includes(dato.fase ?? '')
+        ? (dato.fase as Fase)
+        : 'espera';
+      return {
+        llave: Boolean(dato.llave),
+        tarjeta: Boolean(dato.tarjeta),
+        fin: typeof dato.fin === 'number' ? dato.fin : null,
+        fase,
+      };
+    } catch {
+      return inicial();
+    }
+  }
+
+  function guardar() {
+    localStorage.setItem(CLAVE, JSON.stringify(estado));
+  }
+
+  let estado = cargar();
+
+  function parar() {
+    if (intervalo !== undefined) {
+      window.clearInterval(intervalo);
+      intervalo = undefined;
+    }
+  }
+
+  function restante(): number {
+    if (!estado.fin) return 0;
+    return Math.max(0, estado.fin - Date.now());
+  }
+
+  function pintarReloj() {
+    if (!timer || !segundos || !barra || !estadoTimer) return;
+
+    const queda = estado.fase === 'activo' ? restante() : estado.fase === 'espera' ? DURACION : 0;
+    const numero = Math.ceil(queda / 1000);
+
+    segundos.textContent = String(numero).padStart(2, '0');
+    barra.style.width = `${Math.max(0, Math.min(100, (queda / DURACION) * 100))}%`;
+
+    timer.className = `hack__timer ${estado.fase}`;
+    if (estado.fase === 'activo' && queda <= 10_000) timer.classList.add('peligro');
+
+    if (estado.fase === 'espera') {
+      estadoTimer.textContent = 'En espera. Marca la llave para abrir la ventana.';
+    } else if (estado.fase === 'activo') {
+      estadoTimer.textContent = 'Ventana abierta. Introduce el código de Paula.';
+    } else if (estado.fase === 'exito') {
+      estadoTimer.textContent = 'Puerta desbloqueada. Podéis salir.';
+    } else {
+      estadoTimer.textContent = 'Sistema bloqueado. NOEL-7 se reinicia.';
+    }
+  }
+
+  function pintar() {
+    if (llave) {
+      llave.checked = estado.llave;
+      llave.disabled = estado.fase === 'exito' || estado.fase === 'bloqueado';
+    }
+    if (tarjeta) {
+      tarjeta.checked = estado.tarjeta;
+      tarjeta.disabled = estado.fase === 'exito' || estado.fase === 'bloqueado';
+    }
+    if (codigo) codigo.disabled = estado.fase === 'exito' || estado.fase === 'bloqueado';
+    if (form) {
+      const boton = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (boton) boton.disabled = estado.fase === 'exito' || estado.fase === 'bloqueado';
+    }
+    if (ok) ok.hidden = estado.fase !== 'exito';
+    if (feedback && estado.fase !== 'bloqueado') {
+      // No borrar el feedback de un código incorrecto al repintar.
+    }
+    pintarReloj();
+  }
+
+  function tic() {
+    if (estado.fase !== 'activo') return;
+    if (restante() <= 0) {
+      estado.fase = 'bloqueado';
+      estado.fin = null;
+      guardar();
+      parar();
+      pintar();
+      if (feedback) feedback.textContent = 'TIEMPO AGOTADO. EL SISTEMA SE HA BLOQUEADO.';
+      return;
+    }
+    pintarReloj();
+  }
+
+  function arrancar() {
+    parar();
+    tic();
+    intervalo = window.setInterval(tic, 200);
+  }
+
+  if (estado.fase === 'activo') {
+    if (!estado.fin || estado.fin <= Date.now()) {
+      estado.fase = 'bloqueado';
+      estado.fin = null;
+      guardar();
+    } else {
+      arrancar();
+    }
+  }
+
+  pintar();
+
+  llave?.addEventListener('change', () => {
+    if (estado.fase === 'exito' || estado.fase === 'bloqueado') {
+      llave.checked = estado.llave;
+      return;
+    }
+
+    estado.llave = llave.checked;
+    if (llave.checked) {
+      estado.fase = 'activo';
+      estado.fin = Date.now() + DURACION;
+      guardar();
+      if (feedback) feedback.textContent = '';
+      pintar();
+      arrancar();
+    } else {
+      estado.fase = 'espera';
+      estado.fin = null;
+      guardar();
+      parar();
+      pintar();
+    }
+  });
+
+  tarjeta?.addEventListener('change', () => {
+    if (estado.fase === 'exito' || estado.fase === 'bloqueado') {
+      tarjeta.checked = estado.tarjeta;
+      return;
+    }
+    estado.tarjeta = tarjeta.checked;
+    guardar();
+    pintar();
+  });
+
+  form?.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+
+    if (estado.fase !== 'activo') {
+      if (feedback) feedback.textContent = 'PRIMERO CONSIGUE LA LLAVE DE NOEL-7.';
+      return;
+    }
+    if (restante() <= 0) {
+      tic();
+      return;
+    }
+    if (!estado.tarjeta) {
+      if (feedback) feedback.textContent = 'FALTA LA TARJETA DE AUTORIZACIÓN.';
+      return;
+    }
+    if ((codigo?.value ?? '').trim().toUpperCase() !== CODIGO) {
+      if (feedback) feedback.textContent = 'CÓDIGO INCORRECTO.';
+      codigo?.select();
+      return;
+    }
+
+    estado.fase = 'exito';
+    estado.fin = null;
+    guardar();
+    parar();
+    if (feedback) feedback.textContent = '';
+    pintar();
+  });
+
+  reset?.addEventListener('click', () => {
+    estado = inicial();
+    guardar();
+    parar();
+    if (codigo) codigo.value = '';
+    if (feedback) feedback.textContent = '';
+    pintar();
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tic();
+  });
+</script>

@@ -43,7 +43,7 @@ export const PERSONAJES: Personaje[] = [
     id: "sarai",
     nombre: "SARAI",
     rol: "Psicóloga del refugio",
-    codigo: "122-SARAI",
+    codigo: "122-S4RA1",
     secreto:
       "Sabes que Esther esconde algo. Se siente culpable, y no es por su marido: algo oculta.",
     instruccion:
@@ -53,7 +53,7 @@ export const PERSONAJES: Personaje[] = [
     id: "juan",
     nombre: "JUAN",
     rol: "Jefe de seguridad y mantenimiento",
-    codigo: "122-JUAN",
+    codigo: "JU4N-122",
     secreto:
       "Llevas varios meses trabajando en un túnel. No se lo has dicho a nadie excepto a Paula, porque solo cabrían dos y habría que distraer a NOEL-7.",
     instruccion:
@@ -63,7 +63,7 @@ export const PERSONAJES: Personaje[] = [
     id: "mario",
     nombre: "MARIO",
     rol: "Médico y químico",
-    codigo: "122-MARIO",
+    codigo: "M4R10-89",
     secreto:
       "Guardas una reserva de Veritas-25, un suero de la verdad. También deberías guardar estimulantes, pero eres adicto a ellos y se te ha acabado la reserva: el mono empezará a hacer efecto esta noche.",
     instruccion:
@@ -73,7 +73,7 @@ export const PERSONAJES: Personaje[] = [
     id: "paula",
     nombre: "PAULA",
     rol: "Supervisora y jefa de suministros",
-    codigo: "122-PAULA",
+    codigo: "P4UL4-B055",
     secreto:
       "Sabes que Juan está haciendo un túnel para él y para ti, pero no quieres dejar a nadie atrás.",
     instruccion:

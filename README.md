@@ -23,6 +23,20 @@ aparece en la terminal al arrancar (`http://192.168.x.x:4321`).
 | `/archivos` | Archivos públicos y archivos clasificados de los cinco personajes. |
 | `/marcador` | Pantalla grande con el Espíritu Navideño y el registro de cambios. |
 | `/control` | Panel del supervisor: cambiar la puntuación, abrir archivos, ver códigos. |
+| `/hackeo` | Página oculta del protocolo de anulación. No está en el menú; se abre desde `/control` o por URL. |
+
+## Protocolo de anulación (`/hackeo`)
+
+Es el módulo opcional para la vía física: PEM + batería, pistola + dardos, llave de
+NOEL-7 y el código de Paula. La página no está en el menú de arriba; se llega desde
+`/control` o escribiendo `/hackeo` en la barra de direcciones.
+
+- Marca **Llave de NOEL-7 conseguida** para abrir la ventana de **60 segundos**.
+- Marca **Tarjeta de autorización conseguida** y escribe el código `V4ULT-0511`.
+- Si el tiempo se agota, el sistema se bloquea. Pulsa **Reiniciar módulo** para volver a intentarlo.
+
+El PDF opcional `Protocolo_Anulacion_Opcional.pdf` contiene la explicación para el
+director y la tarjeta que se entrega a Paula.
 
 ## Cambiar el contenido
 
